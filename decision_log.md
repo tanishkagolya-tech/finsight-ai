@@ -104,12 +104,15 @@
 - XGBoost gain importance: v17 0.742, v12 0.082, v14 0.020, amount 0.006. Matches the Day 4/7 findings in the main features, but one feature carries most of the model, which is a risk if v17 shifts. v14 ranks low despite a strong single-feature AUC (0.95), possibly because its information overlaps with v17 (untested; check with SHAP on Day 13). Importance shows what the model used, not why fraud happens.
 - Next: tune XGBoost (Day 12), explain it with SHAP (Day 13). Day 10 thresholds do not carry over; re-tune the threshold for the final model.
 
+
 ## Day 12
 
-- Tuned XGBoost with RandomizedSearchCV: 15 random configurations over depth, learning rate, trees, subsample, colsample, min_child_weight and reg_lambda, scored by PR-AUC on the same 5 folds as Days 9-11 (training set only). Search time: <minutes>.
-- Best configuration: <params>. Search-fold PR-AUC <value> vs default 0.850. This is optimistic because the same folds picked the winner.
-- Spread across all 15 configurations: min <value>, median <value>, max <value>. <your view on how much tuning matters>
-- Fresh-fold check (StratifiedKFold seed 7): default <value>, tuned <value>, difference <value>, tuned better in <k> of 5 folds. <your conclusion: is the gain real?>
-- Patterns in the top 5: <your observation>.
-- Decision: <keep default / use tuned params>. Best params saved in reports/day12_best_params.json.
+- Tuned XGBoost with RandomizedSearchCV: 15 random configurations over depth, learning rate, trees, subsample, colsample, min_child_weight and reg_lambda, scored by PR-AUC on the same 5 folds as Days 9-11 (training set only). Search time: 18.2 min.
+- Best configuration: max_depth 5, learning_rate 0.03, n_estimators 600, subsample 0.7, colsample_bytree 0.8, min_child_weight 1, reg_lambda 10. Search-fold PR-AUC 0.853 vs default 0.850. This is optimistic because the same folds picked the winner.
+- Spread across all 15 configurations: min 0.840, median 0.849, max 0.853 (range 0.013, about half of one fold-to-fold std of 0.028). Tuning barely matters on this data.
+- Fresh-fold check (StratifiedKFold seed 7): default 0.852, tuned 0.854, difference +0.002, tuned better in 4 of 5 folds (one fold tied at 3 decimals, one slightly worse). The default itself moved from 0.850 to 0.852 just by changing folds, so a gain of 0.002 is within fold noise.
+- Patterns in the top 5: 600 trees in 4 of 5, min_child_weight 1 in 4 of 5, subsample 0.7 in 3 of 5; depth (3-6) and learning rate (0.03-0.1) vary freely. With only 15 configurations these are weak hints, not conclusions.
+- Decision: keep the default parameters (300 trees, depth 4, learning rate 0.1): simpler, and the tuned gain is not distinguishable from noise for 18 minutes of search. Tuned parameters are saved in reports/day12_best_params.json.
 - Test set still untouched. Next: SHAP explanations (Day 13), then re-tune the threshold for the final model.
+
+

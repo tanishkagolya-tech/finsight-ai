@@ -128,8 +128,10 @@
 
 ## Day 14
 
-- Threshold for the XGBoost model chosen from train out-of-fold predictions at cost ratio 100 (assumption): median of thresholds within 5% of minimum cost = <value> (range <low> to <high>).
-- Test set scored once with the model fitted on the training set: PR-AUC <value> (95% bootstrap interval <range>), ROC-AUC <value>; CV was 0.850 +/- 0.027. <your comment on the gap>.
-- At the threshold: <tp> of 95 frauds caught (recall <value>), <fp> false alarms, precision <value>. Cost at ratio 100: <value> vs 9,500 if nothing is flagged.
-- Reference only: LogReg test PR-AUC <value>. No model or threshold changes after seeing test results.
+- Threshold for the XGBoost model chosen from train out-of-fold predictions at cost ratio 100 (assumption): median of the thresholds within 5% of the minimum cost = 0.011.
+- Test set scored once with the model fitted on the training set: PR-AUC 0.835 (95% bootstrap interval 0.761 to 0.903), ROC-AUC 0.976. CV was 0.850 +/- 0.027, so the test score is 0.015 lower and inside the CV range. A small drop is expected because models were selected on CV.
+- At the threshold: 79 of 95 frauds caught (recall 0.832, interval 0.753 to 0.904), 16 missed, 53 false alarms among 56,651 normal rows (about 0.09%), precision 0.598.
+- Cost at ratio 100: 1,653, versus 9,500 if nothing is flagged (about 5.7x lower) and 56,651 if everything is flagged.
+- Reference only: LogReg test PR-AUC 0.692 (CV 0.750) vs XGBoost 0.835; the gap is 0.14 on test vs 0.10 in CV, same direction, but one split with 95 frauds. No model or threshold changes were made after seeing test results.
+- Intervals reflect test-set sampling only (95 frauds), not training randomness or threshold selection, and treat rows as independent; the split is by row with no card ID.
 - Model and threshold saved in models/ for the API in Week 11. Summary in reports/fraud_model_summary.md.

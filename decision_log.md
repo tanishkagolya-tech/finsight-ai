@@ -116,3 +116,20 @@
 - Test set still untouched. Next: SHAP explanations (Day 13), then re-tune the threshold for the final model.
 
 
+## Day 13
+
+- SHAP (TreeExplainer) on the default XGBoost fitted on the training set; explanations use training rows only (test untouched). They describe what the model uses, not why fraud happens.
+- Mean |SHAP| on fraud rows: v17 4.98, v14 2.18, v10 1.61, v12 1.31, v4 1.26. On typical (all) rows v14 (1.20) and v4 (1.22) matter more than v17 (0.49): v17 acts mainly when its value is extreme. SHAP and gain disagree beyond the top feature; v14 is SHAP rank 2 but gain rank 3 (gain 0.020).
+- Direction (beeswarm on a fraud-enriched sample): low v17 and low v14 push toward fraud, high v4 pushes toward fraud, consistent with Day 4. The sample overstates how often frauds occur.
+- Day 11 hypothesis that v14 ranks low because it overlaps with v17: not supported. Top features are uncorrelated (|r| about 0 for v17/v14/v12/v10/v4, expected because v1-v28 are PCA outputs). The low gain for v14 is an artifact of gain importance.
+- Ablation (PR-AUC, 5-fold CV): all features 0.850 +/- 0.027, without v17 0.850 +/- 0.030, without v17/v14/v12 0.837 +/- 0.035. Removing v17 costs nothing, so the model does not depend on it, despite its 74% gain share. Removing three features costs about 0.013, within fold noise.
+- In-sample, no fraud has probability below 0.5 (hardest 0.60): the model fits its training frauds, so in-sample waterfalls are not informative about real misses.
+
+
+## Day 14
+
+- Threshold for the XGBoost model chosen from train out-of-fold predictions at cost ratio 100 (assumption): median of thresholds within 5% of minimum cost = <value> (range <low> to <high>).
+- Test set scored once with the model fitted on the training set: PR-AUC <value> (95% bootstrap interval <range>), ROC-AUC <value>; CV was 0.850 +/- 0.027. <your comment on the gap>.
+- At the threshold: <tp> of 95 frauds caught (recall <value>), <fp> false alarms, precision <value>. Cost at ratio 100: <value> vs 9,500 if nothing is flagged.
+- Reference only: LogReg test PR-AUC <value>. No model or threshold changes after seeing test results.
+- Model and threshold saved in models/ for the API in Week 11. Summary in reports/fraud_model_summary.md.

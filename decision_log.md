@@ -135,3 +135,12 @@
 - Reference only: LogReg test PR-AUC 0.692 (CV 0.750) vs XGBoost 0.835; the gap is 0.14 on test vs 0.10 in CV, same direction, but one split with 95 frauds. No model or threshold changes were made after seeing test results.
 - Intervals reflect test-set sampling only (95 frauds), not training randomness or threshold selection, and treat rows as independent; the split is by row with no card ID.
 - Model and threshold saved in models/ for the API in Week 11. Summary in reports/fraud_model_summary.md.
+
+
+## Day 15
+
+- Error analysis done on training out-of-fold predictions only (the test set was scored once on Day 14 and is not used for any model decision). No model or threshold change was made.
+- At threshold 0.011 the OOF analysis has 324 caught and 54 missed frauds out of 378 (recall 0.857). Of the 54 missed, 43 have probability below 0.001 (invisible) and 11 are near misses between 0.001 and the threshold. Lowering the threshold would recover at most the 11 near misses and cost more false alarms.
+- Median features of missed frauds are close to normal for v17 (0.66 vs -0.06 normal, -6.45 caught) and v10 (-0.11), only slightly shifted for v14 (-0.90) and v12 (-0.48). Caught frauds have a median amount of 8.42, missed 26.21, normal 22.08. Hypothesis (untested, features are anonymous): there are at least two kinds of fraud, one with extreme feature values that is easy to catch and one that looks like normal traffic. Medians come from only 54 rows.
+- Isolation Forest (unsupervised): PR-AUC 0.153 vs XGBoost OOF 0.85; ROC-AUC 0.95 is flattering (same ROC vs PR lesson). Caught frauds sit at median anomaly percentile 0.99 (96% in the top 5%); missed frauds at 0.77 (19% in the top 5%, about 4x the 5% expected for normal rows). Flagging the top 5% would mean about 11,350 alerts for roughly 320 frauds (about 2.8% precision, my estimate).
+- Conclusion: most misses look like normal transactions on the available features, so threshold tuning or hyperparameter tuning will not fix them. The ceiling may come from the data (no card, merchant or customer history), not just the model. The fraud model is frozen.

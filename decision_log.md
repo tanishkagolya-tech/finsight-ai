@@ -157,3 +157,30 @@
 - Typical error is large: BTC EWMA MAE 0.0105 vs mean target 0.0243 (about 43%); ETH 0.0145 vs 0.0324 (about 45%). The target (std of 5 returns) is noisy, so a perfect model would still have error.
 - Chart: forecasts lag spikes (BTC target peaks near 0.098 in Nov 2022 and Feb 2026 while EWMA reaches about 0.053); roll_30d shows plateaus and cliffs when a large day leaves the 30-day window; EWMA decays smoothly.
 - Bar for Day 17 and 18: beat EWMA on the same origins (BTC: MAE below 0.0105, RMSE below 0.0138, QLIKE below 0.572).
+
+
+## Day 17
+
+- Added GARCH(1,1) and GJR-GARCH(1,1) (Student-t errors, constant mean) forecasting the 5-day std, walk-forward: expanding-window refit every 20 days (chosen, not tuned), parameters fixed between refits, variance updated daily from new data; the forecast at origin t uses only data up to t. EWMA is the special case omega = 0, alpha = 0.06, beta = 0.94 with no mean reversion.
+- Origins from 2025-11-01 onward (360) are reserved for the final check on Day 19: forecasts saved, not inspected. Day 16 baselines were compared over the full period, so the reserve is only mostly untouched.
+- Dev results (1,630 origins, 2021-05-16 to 2025-10-31), BTC (RMSE / MAE / QLIKE): ewma 0.0140 / 0.0108 / 0.5703; roll_30d 0.0146 / 0.0113 / 0.6494; garch 0.0156 / 0.0129 / 0.5604; gjr 0.0155 / 0.0127 / 0.5642. GARCH MAE is 18.7% worse than EWMA, GJR 17.6% worse; GARCH QLIKE is 1.7% better (small, not shown for ETH).
+- ETH: ewma 0.0198 / 0.0149 / 0.5728; roll_30d 0.0207 / 0.0155 / 0.6527; garch 0.0210 / 0.0167 / 0.5749; gjr 0.0213 / 0.0169 / 0.5828. EWMA best on all three metrics.
+- GARCH has a smaller absolute error than EWMA at only 29% (BTC) and 35% (ETH) of origins. EWMA has the lower MAE in all 5 years for BTC and in 4 of 5 for ETH (GARCH wins only 2021). Windows overlap, so these are not independent trials.
+- Last-refit parameters: BTC GARCH alpha 0.073, beta 0.927, persistence 1.000; ETH alpha 0.101, beta 0.899, persistence 1.000; GJR gamma 0.017 (BTC) and 0.039 (ETH): a small extra reaction to negative returns. Persistence near 1 means shocks do not decay, so GARCH behaves almost like EWMA but with noisier estimated parameters (hypothesis, untested).
+- Decision: EWMA stays the benchmark; GARCH is not adopted. A fixed-parameter model beat a fitted one on this data. Caveats: 4 models compared, refit interval not tuned, noisy 5-day target, overlapping windows.
+- Next: XGBoost on lagged features (Day 18) on the same dev origins; bar to beat for BTC: RMSE 0.0140, MAE 0.0108, QLIKE 0.5703.
+- Bias check (dev period, saved forecasts): mean target / EWMA / GARCH = BTC 0.0253 / 0.0280 / 0.0329, ETH 0.0336 / 0.0374 / 0.0426. EWMA over-forecasts by about 11% and GARCH by 27 to 30%; the share of origins with forecast below target is 35 to 37% for EWMA and 24 to 25% for GARCH. This supports the hypothesis that GARCH's higher MAE comes from upward bias, and that its slightly better BTC QLIKE reflects fewer under-forecasts (QLIKE punishes those more), not better forecasts.
+- Part of the upward bias common to all models may come from the proxy: the std of 5 returns underestimates volatility (about 6% for normal data) and the target is right-skewed (untested). A constant correction chosen on dev data would be tuning; Day 18 lets the model learn it with walk-forward evaluation instead.
+
+## Day 18
+
+- Added two models on the same walk-forward dev origins (2021-05-16 to 2025-10-31): ewma_adj = EWMA times the median of past target/EWMA ratios (bias correction using only targets already known at each origin) and xgb = XGBoost predicting the ratio target/EWMA from ratio-scaled features. Forecast = EWMA times predicted ratio.
+- Leakage control: at each refit origin b the model trains only on origins i <= b - 5, because the target of origin i uses returns up to i + 5. Expanding window, refit every 20 days, fixed hyperparameters (200 trees, depth 3, lr 0.05), not tuned.
+- BTC dev (RMSE / MAE / QLIKE): ewma 0.0140 / 0.0108 / 0.5703; ewma_adj 0.0137 / 0.0099 / 0.7366; xgb 0.0141 / 0.0107 / 0.6777. MAE vs ewma: ewma_adj -8.7%, xgb -1.6%.
+- ETH dev: ewma 0.0198 / 0.0149 / 0.5728; ewma_adj 0.0191 / 0.0137 / 0.7025; xgb 0.0196 / 0.0144 / 0.6411. MAE vs ewma: ewma_adj -7.9%, xgb -3.0%.
+- ewma_adj has lower MAE than ewma in all 5 years for both coins but a smaller absolute error at only 58% (BTC) and 57% (ETH) of origins. xgb has a smaller absolute error than ewma_adj at only 44% (BTC) and 48% (ETH) of origins; ewma_adj has the lower yearly MAE in 5 of 5 BTC years and 4 of 5 ETH years. XGBoost did not learn anything beyond a bias correction.
+- Bias (mean forecast / mean target; share of origins with forecast below target): ewma 1.11 (BTC) / 1.11 (ETH), 35% / 37%; ewma_adj 0.91 / 0.94, 50% / 49%; xgb 1.02 / 1.04, 43% / 42%.
+- Metric conflict: ewma_adj wins on MAE and RMSE but loses clearly on QLIKE, because it removes EWMA's upward margin and under-forecasts about half the time. For risk use, under-forecasting volatility is the costly error, so QLIKE is the primary metric.
+- Feature importance of the last XGBoost refit is flat (about 0.10 to 0.13 each) and differs between BTC and ETH, consistent with weak signal (hypothesis, untested).
+- Caveat: ewma_adj uses a median multiplier (the MAE-optimal constant) while xgb is trained with squared error on the ratio, so the objectives differ and favor ewma_adj on MAE. A mean-based multiplier was not tried. ewma_adj was designed after seeing the Day 17 bias check.
+- Decision rule fixed BEFORE inspecting the final period (origins from 2025-11-01, 360 per coin): EWMA remains the volatility model unless a challenger (ewma_adj, xgb, garch) beats it on QLIKE for both BTC and ETH in the final period. A challenger that wins only on MAE or RMSE is reported as a less conservative variant, not a replacement. The final period has about 72 independent 5-day windows, so it is noisy.

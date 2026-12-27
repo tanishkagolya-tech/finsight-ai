@@ -144,3 +144,16 @@
 - Median features of missed frauds are close to normal for v17 (0.66 vs -0.06 normal, -6.45 caught) and v10 (-0.11), only slightly shifted for v14 (-0.90) and v12 (-0.48). Caught frauds have a median amount of 8.42, missed 26.21, normal 22.08. Hypothesis (untested, features are anonymous): there are at least two kinds of fraud, one with extreme feature values that is easy to catch and one that looks like normal traffic. Medians come from only 54 rows.
 - Isolation Forest (unsupervised): PR-AUC 0.153 vs XGBoost OOF 0.85; ROC-AUC 0.95 is flattering (same ROC vs PR lesson). Caught frauds sit at median anomaly percentile 0.99 (96% in the top 5%); missed frauds at 0.77 (19% in the top 5%, about 4x the 5% expected for normal rows). Flagging the top 5% would mean about 11,350 alerts for roughly 320 frauds (about 2.8% precision, my estimate).
 - Conclusion: most misses look like normal transactions on the available features, so threshold tuning or hyperparameter tuning will not fix them. The ceiling may come from the data (no card, merchant or customer history), not just the model. The fraud model is frozen.
+
+
+## Day 16
+
+- Volatility forecasting problem: at origin t predict the std of the next 5 daily log returns (r[t+1..t+5]) using data up to t only. Evaluation starts at origin 500, so March 2020 is excluded (reason: one extreme period can dominate the error metrics; the size of that effect was not measured); the last incomplete day is dropped. 1,990 forecast origins from 2021-05-16 to 2026-10-26. Forward windows overlap, so errors are autocorrelated and small differences are weak evidence.
+- Baselines: long_run (expanding std), naive_5d (past 5-day std), roll_30d, ewma (lambda 0.94). Metrics: RMSE, MAE, QLIKE (penalizes under-forecasting volatility more).
+- BTC (RMSE / MAE / QLIKE): ewma 0.0138 / 0.0105 / 0.572; roll_30d 0.0143 / 0.0108 / 0.649; naive_5d 0.0168 / 0.0123 / 1.585; long_run 0.0182 / 0.0158 / 0.703. MAE vs long_run: ewma -33.7%, roll_30d -31.3%, naive_5d -22.1%.
+- ETH has the same ranking: ewma 0.0193 / 0.0145 / 0.603; roll_30d 0.0201 / 0.0150 / 0.683; naive_5d 0.0229 / 0.0166 / 2.398; long_run 0.0248 / 0.0213 / 0.732.
+- Rankings agree on RMSE and MAE; naive_5d is worst on QLIKE (worse than long_run) although it beats long_run on RMSE and MAE. Likely cause (untested): the 5-day std can be near zero, and QLIKE punishes under-forecasts heavily.
+- EWMA beats roll_30d in all 6 comparisons (3 metrics x 2 coins), but the gap is small (about 3% in MAE, 12% in QLIKE) and no significance test was run.
+- Typical error is large: BTC EWMA MAE 0.0105 vs mean target 0.0243 (about 43%); ETH 0.0145 vs 0.0324 (about 45%). The target (std of 5 returns) is noisy, so a perfect model would still have error.
+- Chart: forecasts lag spikes (BTC target peaks near 0.098 in Nov 2022 and Feb 2026 while EWMA reaches about 0.053); roll_30d shows plateaus and cliffs when a large day leaves the 30-day window; EWMA decays smoothly.
+- Bar for Day 17 and 18: beat EWMA on the same origins (BTC: MAE below 0.0105, RMSE below 0.0138, QLIKE below 0.572).

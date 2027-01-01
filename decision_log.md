@@ -238,3 +238,14 @@
   - The feature list, the 0.5 cut-off and the lag are frozen today. Exploration origins 2021-05-16 to 2023-12-31 are used only to debug code and for a placebo noise-floor check (M1 with the news features shuffled in blocks of 30 days, to measure how much M1 minus M0 moves from XGBoost randomness alone); no feature or model is selected from exploration results. Holdout origins 2024-01-01 to 2024-12-26 (about 360 per coin) are inspected once.
   - Decision rule: M1 is adopted only if, for BOTH BTC and ETH, (QLIKE_M1 - QLIKE_M0) / QLIKE_M0 is at most -3% AND the 95% block-bootstrap (block length 10) interval of the mean per-origin QLIKE difference lies entirely below zero. MAE, RMSE, the same-day and all-sources versions are reported but do not decide.
   - Limits: about 72 independent 5-day windows give low power, so non-adoption does not prove there is no effect; news often follows price moves (reverse causality); labels and FinBERT are noisy; news data ends 2024-12-31, so the Nov 2025+ volatility final period cannot be used; M0 itself did not beat EWMA on Days 18-19, so adoption would only mean incremental information over a model that is not the project's best.
+
+
+## Day 23
+
+- Code for the pre-registered news test written and run on exploration data only. The script loads no 2024 prices (returns cut at 2023-12-31; last exploration origin 2023-12-26, stricter than the 2023-12-31 written on Day 22) and never reads the holdout. Exploration origins: 2021-05-16 to 2023-12-26 (<n> per coin).
+- Checks passed (per coin): lag-1 news features equal the previous day's values on sampled dates; no missing news features after warm-up; M0 and M1 train on the same rows. M0 re-run matches the Day 18 saved XGBoost forecasts (max relative difference <value BTC>, <value ETH>).
+- Exploration results are a bug check and a noise-floor estimate only; no feature, cut-off, lag or hyperparameter was changed or selected from them. BTC (RMSE / MAE / QLIKE): ewma <values>; M0 <values>; M1 lag-1 <values>; M1 same-day <values>. ETH: <values>.
+- QLIKE change of M1 lag-1 vs M0 in exploration: BTC <value>% (block-bootstrap 95% interval of the mean difference <range>), ETH <value>% (<range>); same-day: BTC <value>%, ETH <value>%. 3% of M0's QLIKE is <value> (BTC), <value> (ETH).
+- Placebo noise floor (news features shuffled in 30-day blocks, 6 shuffles, with the same M1 code): QLIKE change vs M0 ranges from <min>% to <max>% on BTC (median <value>%) and <min>% to <max>% on ETH (median <value>%). <Your reading: is the 3% margin large or small compared to this range?> Six shuffles give only a rough noise floor, and the placebo measures XGBoost randomness and the extra columns, not whether real news carries information.
+- The Day 22 decision rule is unchanged and will be applied once to the 2024 holdout on Day 24.
+

@@ -266,3 +266,12 @@
 - News sentiment work is closed here. News features are not used in the deployed pipeline.
 - Lessons: (1) Day 19's rule had no margin and Day 22 fixed that, with the margin and interval both required; (2) labels and FinBERT were noisy, so features were built from the continuous score; (3) my power estimate was off by a large factor, so estimates made before a test are to be stated as rough and checked afterwards; (4) the pre-registered process gave a clean answer without any post-hoc digging.
 
+
+## Day 25
+
+- Deployment plan: a Streamlit app on Streamlit Community Cloud (free, deployed from the public GitHub repo). Reason: Hugging Face Spaces docs say Docker and Gradio Spaces need a paid plan; only static Spaces are free. Community Cloud hosts only Streamlit apps, and its free memory is small (a community post says about 1 GB; I did not confirm this on an official page), so the deployed app will not import torch or transformers. The FastAPI service is built and tested in the repo but not hosted there. Docker Desktop is not installed (several GB); a Dockerfile will only be called tested if it is actually built.
+- Serving code separated from experiment scripts: package fincore (fincore/fraud.py) loads models/xgb_fraud.joblib and models/threshold.json (threshold 0.011, chosen on Day 14 at an assumed cost ratio of 100) and scores transactions; it validates columns and missing values, ignores extra columns, and returns probability and alert.
+- Demo sample app_data/sample_transactions.csv: 200 rows from the test split (40 fraud, 160 normal, seed 42), which the model never trained on. It is fraud-enriched (20% vs 0.17% in reality), so demo precision is not representative; the app must say so. Dataset attribution (ULB credit-card fraud dataset, Open Database License as listed on its page; to be confirmed) goes in the README.
+- Tests (pytest, 5): probabilities in [0, 1], alert equals probability at or above the threshold, frauds score higher than normals on average, missing column raises an error, extra columns are ignored. Result: <passed>.
+- Requirements: full environment freeze moved to requirements-dev.txt; the root requirements.txt will be replaced by a lean app-only file on Day 29 (it must not contain torch).
+

@@ -1,0 +1,32 @@
+{
+  "generated_utc": "2027-01-02 16:37",
+  "note": "Derived volatility forecasts only (no raw prices). Source: Yahoo Finance via yfinance.",
+  "forecasts": {
+    "BTC": {
+      "as_of": "2027-01-01",
+      "n_returns": 2557,
+      "horizon_days": 5,
+      "ewma_daily": 0.03547303083911867,
+      "ewma_annualized": 0.6777113026010917,
+      "garch_daily": 0.037883699245593074,
+      "garch_annualized": 0.7237670578395029,
+      "garch_alpha": 0.07652170252047391,
+      "garch_beta": 0.923478297479526,
+      "garch_persistence": 1.0,
+      "garch_converged": true
+    },
+    "ETH": {
+      "as_of": "2027-01-01",
+      "n_returns": 2557,
+      "horizon_days": 5,
+      "ewma_daily": 0.03217583171504303,
+      "ewma_annualized": 0.6147184017845004,
+      "garch_daily": 0.0356295472510152,
+      "garch_annualized": 0.6807015444517505,
+      "garch_alpha": 0.10220952497334132,
+      "garch_beta": 0.8977904750266587,
+      "garch_persistence": 1.0,
+      "garch_converged": true
+    }
+  }
+}
